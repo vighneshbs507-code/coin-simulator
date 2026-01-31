@@ -1,0 +1,44 @@
+
+import random
+import os
+
+try:
+    import numpy as np
+    HAS_NUMPY = True
+except Exception:
+    HAS_NUMPY = False
+
+random.seed(0)
+
+app = Flask(__name__)
+
+
+@app.route('/', methods=['GET', 'POST'])
+def index():
+    if request.method == 'POST':
+        # input validation
+        try:
+            n = int(request.form.get('n', '0'))
+            if n <= 0:
+                raise ValueError('n must be positive')
+        except Exception as e:
+            return render_template('index.html', error=str(e))
+
+        # show a single sample (mirrors original script)
+        first = random.choice(['Heads', 'Tails'])
+
+        # compute heads count: prefer NumPy for very large n
+        if HAS_NUMPY and n > 1_000_000:
+            heads = int(np.random.binomial(n, 0.5))
+        else:
+            heads = sum(random.getrandbits(1) for _ in range(n))
+
+        ratio = heads / n
+        return render_template('result.html', first=first, n=n, heads=heads, ratio=ratio)
+
+    return render_template('index.html')
+
+
+if __name__ == '__main__':
+    port = int(os.environ.get('PORT', 5000))
+    app.run(debug=False, host='0.0.0.0', port=port)
